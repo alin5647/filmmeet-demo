@@ -26,6 +26,7 @@ if (investorDemo && FILMMEET_DEMO_URL) {
 
 const demoNav=document.getElementById('header-demo');
 if(demoNav)demoNav.addEventListener('click',()=>selectTab(document.getElementById('tab-investors')));
+const CONTEST_SUBMISSIONS_ENDPOINT='https://script.google.com/macros/s/AKfycbwMsEoT_YYy2L4-V9eW2ccX_DejIxwylmuFRgoS5WBjBsbpcA1TrLBi6cOhKHizdHWUzw/exec';
 const form=document.getElementById('contest-form');
 const newSubmissionId=()=>crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(18)),b=>b.toString(16).padStart(2,'0')).join('');
 let submissionId=newSubmissionId();
@@ -34,7 +35,7 @@ form.addEventListener('submit',async event=>{
  const button=form.querySelector('button[type="submit"]');const status=document.getElementById('form-status');
  button.disabled=true;status.textContent='Sending your film…';
  const data=Object.fromEntries(new FormData(form));data.id=submissionId;
- try {const response=await fetch('/api/submissions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const result=await response.json();if(!response.ok)throw new Error(result.error||'We couldn’t save your submission. Please try again.');
+ try {const response=await fetch(CONTEST_SUBMISSIONS_ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(data)});let result={};try{result=await response.json();}catch(_){}if(!response.ok||result.error||!result.id)throw new Error(result.error||'We couldn’t save your submission. Please try again.');
  status.textContent='Your film has been submitted. Your reference is '+result.id+'. Thank you for sharing your work with FilmMeet.';form.reset();submissionId=newSubmissionId();
  }catch(error){status.textContent=error.message||'Unable to connect. Please try again; your details are still here.';}finally{button.disabled=false;}
 });
