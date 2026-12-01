@@ -624,232 +624,106 @@ if(form){
     });
   }
 
-  // --- Viewing Link verification & provider resolution ---
-  let urlTimer=null;
-  let urlAbort=null;
-  let lastUrlVerdict={url:'',valid:false,pending:false};
-  const urlCache=new Map();
-
-  function extractYouTubeId(u){
-    const host=u.hostname.replace(/^www\./,'').toLowerCase();
-    if(host==='youtu.be')return u.pathname.replace(/^\/+/,'').split('/')[0]||'';
-    if(host==='youtube.com'||host==='m.youtube.com'){
-      if(u.pathname==='/watch')return u.searchParams.get('v')||'';
-      const segs=u.pathname.split('/').filter(Boolean);
-      if((segs[0]==='shorts'||segs[0]==='embed'||segs[0]==='live'||segs[0]==='v')&&segs[1])return segs[1];
-    }
-    return '';
-  }
-
-  function validateUrlSyntax(forceShow){
-    const raw=fields.url.value.trim();
+  // --- Viewing Link syntax validation (permissive; allows private/unlisted/password links) ---
+  function validateUrl(forceShow=false,autoPrefix=false){
+    let raw=fields.url.value.trim();
     if(!raw){
-      lastUrlVerdict={url:'',valid:false,pending:false};
       setUrlCheck('','');
       if(!forceShow)return setMsg('url','','');
-      return setMsg('url','error','Paste your screening link (Vimeo, YouTube, Google Drive, or another viewable URL).');
+      return setMsg('url','error','Paste your viewing link.');
     }
-    if(/\s/.test(raw)){
-      const cleaned=raw.replace(/\s+/g,'');
-      lastUrlVerdict={url:raw,valid:false,pending:false};
+    if(/[\s\u0000-\u001F\u007F]/.test(raw)){
+      const cleaned=raw.replace(/[\s\u0000-\u001F\u007F]+/g,'');
+      setUrlCheck('','');
       return setMsg('url','error','Links cannot contain spaces.',{
         label:'Remove spaces',
-        onClick:()=>{fields.url.value=cleaned;triggerUrlCheck(true);}
+        onClick:()=>{fields.url.value=cleaned;validateUrl(true,true);fields.url.focus();}
       });
     }
     if(!/^https?:\/\//i.test(raw)){
       if(/^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(raw)){
-        lastUrlVerdict={url:raw,valid:false,pending:false};
+        if(autoPrefix){
+          raw=`https://${raw}`;
+          fields.url.value=raw;
+        }else{
+          setUrlCheck('','');
+          if(!forceShow)return setMsg('url','','');
+          return setMsg('url','error','Include https:// at the beginning of your viewing link.',{
+            label:'Add https://',
+            onClick:()=>{fields.url.value=`https://${raw}`;validateUrl(true,false);fields.url.focus();}
+          });
+        }
+      }else{
         setUrlCheck('','');
-        return setMsg('url','error','Include https:// at the beginning of your viewing link.',{
-          label:`Add https://`,
-          onClick:()=>{fields.url.value=`https://${raw}`;triggerUrlCheck(true);fields.url.focus();}
-        });
+        if(!forceShow)return setMsg('url','','');
+        return setMsg('url','error','Enter a full web link starting with https:// or http://.');
       }
-      lastUrlVerdict={url:raw,valid:false,pending:false};
-      setUrlCheck('','');
-      return setMsg('url','error','Use a full web address starting with https:// or http://.');
     }
     let parsed;
     try{parsed=new URL(raw);}catch(_){
-      lastUrlVerdict={url:raw,valid:false,pending:false};
       setUrlCheck('','');
-      return setMsg('url','error','This does not look like a valid URL. Check for typos or extra characters.');
+      return setMsg('url','error','Please check this web link for typos or invalid characters.');
     }
     if(parsed.protocol!=='https:'&&parsed.protocol!=='http:'){
-      lastUrlVerdict={url:raw,valid:false,pending:false};
+      setUrlCheck('','');
       return setMsg('url','error','Only https:// or http:// viewing links are accepted.');
     }
     if(parsed.username||parsed.password){
-      lastUrlVerdict={url:raw,valid:false,pending:false};
-      return setMsg('url','error','Remove credentials from the URL; enter any viewing password in the field below.');
+      setUrlCheck('','');
+      return setMsg('url','error','Remove username/password from the URL; enter any viewing password below.');
     }
     const host=parsed.hostname.toLowerCase();
-    if(!host.includes('.')||/^(localhost|127\.0\.0\.1|10\.|192\.168\.)/.test(host)){
-      lastUrlVerdict={url:raw,valid:false,pending:false};
-      return setMsg('url','error','Use a public or unlisted web link that FilmMeet reviewers can reach online.');
+    if(!host||!host.includes('.')||host.startsWith('.')||host.endsWith('.')){
+      setUrlCheck('','');
+      return setMsg('url','error','Please enter a valid web domain (for example, vimeo.com or drive.google.com).');
     }
-
-    // Reject bare streaming homepages or Creator Studio URLs
     const cleanHost=host.replace(/^www\./,'');
-    const cleanPath=parsed.pathname.replace(/\/+$/,'');
-    if((cleanHost==='vimeo.com'||cleanHost==='youtube.com'||cleanHost==='youtu.be'||cleanHost==='drive.google.com')&&!cleanPath&&!parsed.search){
-      lastUrlVerdict={url:raw,valid:false,pending:false};
-      setUrlCheck('','');
-      return setMsg('url','error',`That points to the ${cleanHost} homepage. Paste the direct link to your film instead.`);
-    }
-    if(cleanHost==='studio.youtube.com'){
-      lastUrlVerdict={url:raw,valid:false,pending:false};
-      setUrlCheck('','');
-      return setMsg('url','error','That is a YouTube Studio link only you can open. Copy the watch URL (youtube.com/watch?v=… or youtu.be/…).');
-    }
-    if(cleanHost==='youtube.com'||cleanHost==='m.youtube.com'||cleanHost==='youtu.be'){
-      const ytId=extractYouTubeId(parsed);
-      if(!ytId){
-        lastUrlVerdict={url:raw,valid:false,pending:false};
-        setUrlCheck('','');
-        return setMsg('url','error','Could not find a YouTube video ID in this link. Copy the full watch or youtu.be URL.');
-      }
-    }
-    if(cleanHost==='drive.google.com'&&cleanPath==='/drive/my-drive'){
-      lastUrlVerdict={url:raw,valid:false,pending:false};
-      setUrlCheck('','');
-      return setMsg('url','error','This points to your own My Drive folder. Open your video → Share → Copy link instead.');
-    }
-    setMsg('url','','');
-    return parsed;
-  }
-
-  async function resolveViewingLink(parsed){
-    const raw=fields.url.value.trim();
-    const host=parsed.hostname.replace(/^www\./,'').toLowerCase();
-
-    if(urlCache.has(raw)){
-      const cached=urlCache.get(raw);
-      lastUrlVerdict={url:raw,valid:cached.valid,pending:false};
-      setUrlCheck(cached.checkState,cached.checkText,cached.fix);
-      if(cached.errorText)setMsg('url','error',cached.errorText,cached.fix);
-      else setMsg('url',cached.fieldState||'','');
-      return cached.valid;
-    }
-
-    let endpoint=null;
-    let provider=null;
-    if(host==='vimeo.com'||host==='player.vimeo.com'){
-      provider='Vimeo';
-      let targetUrl=raw;
-      if(host==='player.vimeo.com'){
-        const m=parsed.pathname.match(/\/video\/(\d+)/);
-        if(m)targetUrl=`https://vimeo.com/${m[1]}`;
-      }
-      endpoint=`https://vimeo.com/api/oembed.json?url=${encodeURIComponent(targetUrl)}`;
-    }else if(host==='youtube.com'||host==='m.youtube.com'||host==='youtu.be'){
-      provider='YouTube';
-      const ytId=extractYouTubeId(parsed);
-      const watchUrl=`https://www.youtube.com/watch?v=${encodeURIComponent(ytId)}`;
-      endpoint=`https://www.youtube.com/oembed?url=${encodeURIComponent(watchUrl)}&format=json`;
-    }else if(host==='drive.google.com'||host==='dropbox.com'||host==='www.dropbox.com'||host.endsWith('.dropbox.com')){
-      const verdict={
-        valid:true,
-        fieldState:'ok',
-        checkState:'ok',
-        checkText:`${host.includes('drive')?'Google Drive':'Dropbox'} link format looks valid — make sure sharing is set to “Anyone with the link” (Viewer).`
-      };
-      urlCache.set(raw,verdict);
-      lastUrlVerdict={url:raw,valid:true,pending:false};
-      setMsg('url','ok','');
-      setUrlCheck(verdict.checkState,verdict.checkText);
-      return true;
+    if(cleanHost==='drive.google.com'){
+      setUrlCheck('info','Tip: make sure Google Drive sharing is set to “Anyone with the link” (Viewer).');
     }else{
-      const verdict={
-        valid:true,
-        fieldState:'ok',
-        checkState:'info',
-        checkText:'Link format is valid. Confirm it opens in a private/incognito window without requiring an account.'
-      };
-      urlCache.set(raw,verdict);
-      lastUrlVerdict={url:raw,valid:true,pending:false};
-      setMsg('url','ok','');
-      setUrlCheck(verdict.checkState,verdict.checkText);
-      return true;
+      setUrlCheck('','');
     }
-
-    lastUrlVerdict={url:raw,valid:true,pending:true};
-    setUrlCheck('info',`Checking ${provider} link…`);
-    if(urlAbort)urlAbort.abort();
-    urlAbort=new AbortController();
-    const timer=setTimeout(()=>urlAbort.abort(),4000);
-    try{
-      const resp=await fetch(endpoint,{signal:urlAbort.signal});
-      clearTimeout(timer);
-      if(fields.url.value.trim()!==raw)return true;
-      if(resp.ok){
-        let data={};
-        try{data=await resp.json();}catch(_){}
-        const titleNote=data.title?`: “${String(data.title).slice(0,70)}”`:'';
-        const verdict={valid:true,fieldState:'ok',checkState:'ok',checkText:`Verified on ${provider}${titleNote}.`};
-        urlCache.set(raw,verdict);
-        lastUrlVerdict={url:raw,valid:true,pending:false};
-        setMsg('url','ok','');
-        setUrlCheck('ok',verdict.checkText);
-        return true;
-      }
-      if(resp.status===403||resp.status===401){
-        const verdict={
-          valid:true,
-          fieldState:'ok',
-          checkState:'warn',
-          checkText:`${provider} found this video, though preview/embedding is restricted (${resp.status}). Confirm it plays with your link and add a password below if required.`
-        };
-        urlCache.set(raw,verdict);
-        lastUrlVerdict={url:raw,valid:true,pending:false};
-        setMsg('url','ok','');
-        setUrlCheck('warn',verdict.checkText);
-        return true;
-      }
-      if(resp.status===404||resp.status===400){
-        const hint=provider==='Vimeo'
-          ?'Vimeo returned 404 for this link. Check the video URL (including any unlisted hash after the ID) and set privacy so reviewers can view it.'
-          :'YouTube could not find this video (404). Make sure the URL is right and visibility is Public or Unlisted (not Private or deleted).';
-        const verdict={valid:false,errorText:hint,checkState:'',checkText:''};
-        urlCache.set(raw,verdict);
-        lastUrlVerdict={url:raw,valid:false,pending:false};
-        setUrlCheck('','');
-        setMsg('url','error',hint);
-        return false;
-      }
-      const fallback={valid:true,fieldState:'ok',checkState:'info',checkText:`Could not verify ${provider} metadata (${resp.status}). Double-check it opens in a private window.`};
-      lastUrlVerdict={url:raw,valid:true,pending:false};
-      setMsg('url','ok','');
-      setUrlCheck('info',fallback.checkText);
-      return true;
-    }catch(_){
-      clearTimeout(timer);
-      if(fields.url.value.trim()!==raw)return true;
-      lastUrlVerdict={url:raw,valid:true,pending:false};
-      setMsg('url','ok','');
-      setUrlCheck('info',`Link syntax looks good (${provider} live preview unavailable right now — check in a private window).`);
-      return true;
-    }
-  }
-
-  function triggerUrlCheck(immediate=false){
-    clearTimeout(urlTimer);
-    const parsed=validateUrlSyntax(immediate);
-    if(!(parsed instanceof URL))return false;
-    if(immediate){
-      return resolveViewingLink(parsed);
-    }
-    urlTimer=setTimeout(()=>resolveViewingLink(parsed),320);
-    return true;
+    return setMsg('url','ok','');
   }
 
   if(fields.url){
-    fields.url.addEventListener('input',()=>triggerUrlCheck(false));
+    fields.url.addEventListener('input',()=>{
+      if(fields.url.value.trim())validateUrl(false,false);
+      else{setUrlCheck('','');setMsg('url','','');}
+    });
     fields.url.addEventListener('blur',()=>{
       fields.url.value=fields.url.value.trim();
-      if(fields.url.value)triggerUrlCheck(true);
+      if(fields.url.value)validateUrl(true,true);
+      else{setUrlCheck('','');setMsg('url','','');}
     });
+  }
+
+  // --- Client-side error logger (fires silently to Error Log sheet tab) ---
+  let clientErrorCount=0;
+  const MAX_CLIENT_ERROR_LOGS=8;
+  function reportClientError(stage,message,fieldsDetail){
+    if(clientErrorCount>=MAX_CLIENT_ERROR_LOGS)return;
+    clientErrorCount++;
+    const payload={
+      action:'log_error',
+      stage:String(stage||'unknown').slice(0,60),
+      message:String(message||'').slice(0,500),
+      fields:String(fieldsDetail||'').slice(0,800),
+      id:submissionId,
+      email:(fields.email?.value||'').trim().slice(0,254),
+      title:(fields.title?.value||'').trim().slice(0,200),
+      url:(fields.url?.value||'').trim().slice(0,500),
+      runtime:(fields.runtimeValue?.value||`${fields.runtimeMin?.value||''}:${fields.runtimeSec?.value||''}`).slice(0,30),
+      userAgent:(navigator.userAgent||'').slice(0,300)
+    };
+    try{
+      fetch(CONTEST_SUBMISSIONS_ENDPOINT,{
+        method:'POST',
+        headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body:JSON.stringify(payload),
+        keepalive:true
+      }).catch(()=>{});
+    }catch(_){}
   }
 
   // --- Textarea counters (1,000-character limit) ---
@@ -946,7 +820,6 @@ if(form){
     document.querySelectorAll('#contest-form .char-count').forEach(el=>el.classList.remove('near','over'));
     hideEmailList();
     hideLocList();
-    lastUrlVerdict={url:'',valid:false,pending:false};
     if(summaryEl){summaryEl.hidden=true;summaryEl.replaceChildren();}
   }
 
@@ -961,14 +834,7 @@ if(form){
     if(!validateRequiredText('title','Enter your film’s title.'))invalid.push('title');
     if(!validateRequiredText('director','Enter the director’s name.'))invalid.push('director');
     if(!syncRuntimeFromInputs({pad:true,forceShow:true}))invalid.push('runtime');
-
-    const parsedUrl=validateUrlSyntax(true);
-    let urlOk=false;
-    if(parsedUrl instanceof URL){
-      urlOk=await resolveViewingLink(parsedUrl);
-    }
-    if(!urlOk)invalid.push('url');
-
+    if(!validateUrl(true,true))invalid.push('url');
     if(!validateSynopsis(true))invalid.push('synopsis');
     if(!validateNotes(true))invalid.push('notes');
     if(!fields.rules.checked){setMsg('rules','error','Confirm you meet the age, single-entry, and contest rules.');invalid.push('rules');}
@@ -976,6 +842,11 @@ if(form){
     if(!fields.contact.checked){setMsg('contact','error','Allow FilmMeet to contact you about this submission.');invalid.push('contact');}
 
     if(invalid.length){
+      reportClientError(
+        'client_validation',
+        `Blocked by client-side validation (${invalid.length} field${invalid.length>1?'s':''})`,
+        invalid.map(k=>`${k}: ${getMsg(k)?.querySelector('span')?.textContent||'invalid'}`).join(' | ')
+      );
       renderSummary(invalid);
       const first=getFocusTarget(invalid[0]);
       if(first){
@@ -1030,8 +901,10 @@ if(form){
       resetAllValidationUI();
       submissionId=newSubmissionId();
     }catch(error){
+      const errMsg=error?.message||'Unable to connect. Please try again; your details are still here.';
+      reportClientError('submit_failed',errMsg,`POST ${CONTEST_SUBMISSIONS_ENDPOINT}`);
       statusEl.className='form-status is-error';
-      statusEl.textContent=error.message||'Unable to connect. Please try again; your details are still here.';
+      statusEl.textContent=errMsg;
     }finally{
       submitBtn.disabled=false;
       submitBtn.classList.remove('is-loading');
