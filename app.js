@@ -25,7 +25,39 @@ if (investorDemo && FILMMEET_DEMO_URL) {
 }
 
 const demoNav=document.getElementById('header-demo');
-if(demoNav)demoNav.addEventListener('click',()=>selectTab(document.getElementById('tab-investors')));
+const scrollPadding=30;
+const prefersReducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+document.querySelectorAll('header nav a[href^="#"]').forEach(link=>{
+ link.addEventListener('click',event=>{
+  const hash=link.getAttribute('href');
+  const target=hash&&document.querySelector(hash);
+  if(!target)return;
+  event.preventDefault();
+  if(link===demoNav)selectTab(document.getElementById('tab-investors'));
+  const behavior=prefersReducedMotion.matches?'auto':'smooth';
+  const scrollToTarget=b=>{
+   const maxScroll=document.documentElement.scrollHeight-window.innerHeight;
+   const top=Math.min(maxScroll,Math.max(0,Math.round(target.getBoundingClientRect().top+window.scrollY-scrollPadding)));
+   window.scrollTo({top,behavior:b});
+   return top;
+  };
+  scrollToTarget(behavior);
+  if(location.hash!==hash)history.pushState(null,'',hash);
+  let settled=false;
+  const correctIfShifted=()=>{
+   if(settled)return;
+   settled=true;
+   window.removeEventListener('scrollend',correctIfShifted);
+   const maxScroll=document.documentElement.scrollHeight-window.innerHeight;
+   const drift=target.getBoundingClientRect().top-scrollPadding;
+   if(Math.abs(drift)>8&&!(window.scrollY>=maxScroll-2&&drift>0)){
+    scrollToTarget('auto');
+   }
+  };
+  if('onscrollend' in window)window.addEventListener('scrollend',correctIfShifted,{once:true});
+  window.setTimeout(correctIfShifted,1200);
+ });
+});
 const CONTEST_SUBMISSIONS_ENDPOINT='https://script.google.com/macros/s/AKfycbwMsEoT_YYy2L4-V9eW2ccX_DejIxwylmuFRgoS5WBjBsbpcA1TrLBi6cOhKHizdHWUzw/exec';
 const form=document.getElementById('contest-form');
 const newSubmissionId=()=>crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(18)),b=>b.toString(16).padStart(2,'0')).join('');
