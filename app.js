@@ -58,7 +58,7 @@ document.querySelectorAll('header nav a[href^="#"]').forEach(link=>{
   window.setTimeout(correctIfShifted,1200);
  });
 });
-const CONTEST_SUBMISSIONS_ENDPOINT='https://script.google.com/macros/s/AKfycbwMsEoT_YYy2L4-V9eW2ccX_DejIxwylmuFRgoS5WBjBsbpcA1TrLBi6cOhKHizdHWUzw/exec';
+const CONTEST_SUBMISSIONS_ENDPOINT='https://script.google.com/macros/s/AKfycbwgRjY2LUWY2QLUr2K1hu0bi89zdvG3t89UeZajGJYzvLiAFVgR9zxprVq4BubFb9lf/exec';
 const form=document.getElementById('contest-form');
 const newSubmissionId=()=>crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(18)),b=>b.toString(16).padStart(2,'0')).join('');
 let submissionId=newSubmissionId();
