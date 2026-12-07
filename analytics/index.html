@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FilmMeet — Site &amp; Contest Analytics Report</title>
-  <meta name="description" content="Combined Google Analytics 4 (G-MYK33DCC5J), Microsoft Clarity (zbrjeqle8x), and Short Film Contest submission analytics for filmmeetapp.com.">
+  <meta name="description" content="Protected analytics dashboard for filmmeetapp.com.">
   <meta name="theme-color" content="#0b0b0b">
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='black'/%3E%3Ctext x='5' y='24' font-family='Arial' font-size='25' font-weight='bold' fill='white'%3Ef%3C/text%3E%3C/svg%3E">
@@ -379,6 +379,83 @@
       header { height: 88px; }
       .logo img { width: 84px; height: 66px; }
     }
+  
+    .gate-wrap {
+      min-height: calc(100vh - 260px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 5%;
+    }
+    .gate-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 16px;
+      padding: 32px;
+    }
+    .gate-card h1 {
+      font-size: 2rem;
+      margin-bottom: 10px;
+    }
+    .gate-card p {
+      color: var(--muted);
+      font-size: .9rem;
+      margin: 0 0 22px;
+    }
+    .gate-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .gate-input {
+      width: 100%;
+      padding: 13px 15px;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: #0b0b0b;
+      color: #fff;
+      font-size: .95rem;
+      outline: none;
+    }
+    .gate-input:focus {
+      border-color: #fff;
+    }
+    .gate-btn {
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: 999px;
+      background: #fff;
+      color: #0b0b0b;
+      font-weight: 700;
+      font-size: .9rem;
+      letter-spacing: .04em;
+      transition: opacity .15s;
+    }
+    .gate-btn:hover { opacity: .9; }
+    .gate-btn:disabled { opacity: .5; cursor: wait; }
+    .gate-err {
+      color: var(--bad);
+      font-size: .84rem;
+      min-height: 20px;
+      margin: 2px 0 0;
+    }
+    .lock-bar {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 14px;
+    }
+    .lock-btn {
+      font-size: .75rem;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      padding: 6px 14px;
+      color: var(--muted);
+    }
+    .lock-btn:hover { color: #fff; border-color: #fff; }
   </style>
 </head>
 <body>
@@ -395,159 +472,20 @@
     <span class="edition">LA + NYC · ANALYTICS</span>
   </header>
 
-  <main>
-    <div class="hero-bar">
-      <div>
-        <span class="eyebrow">00 / TELEMETRY &amp; CONTEST PERFORMANCE</span>
-        <h1>FilmMeet <em>analytics.</em></h1>
-        <p class="subtitle">
-          Unified performance report combining <strong>Google Analytics 4</strong>, <strong>Microsoft Clarity</strong> UX telemetry, and verified <strong>Short Film Contest</strong> submissions for <code>filmmeetapp.com</code>.
-        </p>
-        <div class="meta-pills">
-          <span class="pill">GA4: <strong>G-MYK33DCC5J</strong></span>
-          <span class="pill">Clarity: <strong>zbrjeqle8x</strong></span>
-          <span class="pill">Snapshot: <strong>Dec 6, 2026</strong></span>
-          <span class="pill">Range: <strong id="range-label">Last 28–30 Days (Nov 8 – Dec 5, 2026)</strong></span>
-        </div>
-      </div>
-      <div class="toggle-group" role="tablist" aria-label="Reporting window">
-        <button class="toggle-btn active" data-period="30d" role="tab" aria-selected="true">Last 28 / 30 Days</button>
-        <button class="toggle-btn" data-period="7d" role="tab" aria-selected="false">Last 7 Days</button>
-      </div>
+  <div id="gate" class="gate-wrap">
+    <div class="gate-card">
+      <span class="eyebrow">00 / RESTRICTED ACCESS</span>
+      <h1>Analytics <em>locked.</em></h1>
+      <p>Enter the FilmMeet analytics passphrase to decrypt and view the GA4, Clarity, and contest dashboard.</p>
+      <form class="gate-form" id="gate-form">
+        <input class="gate-input" id="gate-pass" type="password" placeholder="Passphrase" autocomplete="current-password" required autofocus>
+        <button class="gate-btn" id="gate-btn" type="submit">Unlock Report</button>
+        <div class="gate-err" id="gate-err" role="alert"></div>
+      </form>
     </div>
+  </div>
 
-    <!-- Top KPIs -->
-    <section class="section" aria-labelledby="kpi-title">
-      <div class="section-head">
-        <h2 id="kpi-title">Core Traffic &amp; Engagement</h2>
-        <span class="section-note" id="kpi-note">GA4 (Nov 8 – Dec 5) &amp; Clarity (30d)</span>
-      </div>
-      <div class="kpi-grid" id="kpi-grid"></div>
-    </section>
-
-    <!-- Contest Funnel -->
-    <section class="section" aria-labelledby="funnel-title">
-      <div class="section-head">
-        <h2 id="funnel-title">Short Film Contest Conversion Funnel</h2>
-        <span class="section-note">Contest launched Dec 1, 2026 · Data through Dec 5–6, 2026</span>
-      </div>
-      <div class="funnel">
-        <div class="funnel-step">
-          <div class="step-num">01 / Landing Sessions</div>
-          <div class="step-val">483</div>
-          <div class="step-desc">GA4 total sessions (399 active users; 98.7% of views on <code>/</code>)</div>
-        </div>
-        <div class="funnel-step">
-          <div class="step-num">02 / Scroll &amp; Engage</div>
-          <div class="step-val">143</div>
-          <div class="step-desc">GA4 engaged sessions (29.61% rate; 45.3% avg Clarity scroll depth)</div>
-        </div>
-        <div class="funnel-step">
-          <div class="step-num">03 / Form Started</div>
-          <div class="step-val">39</div>
-          <div class="step-desc">GA4 <code>form_start</code> events across 32 unique users (8.0% of users)</div>
-        </div>
-        <div class="funnel-step">
-          <div class="step-num">04 / Verified Entries</div>
-          <div class="step-val">24</div>
-          <div class="step-desc">23 unique filmmakers saved in Google Sheets &amp; Firestore (61.5% form completion)</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Acquisition + Devices -->
-    <section class="section">
-      <div class="grid-2">
-        <div class="panel">
-          <h3>Traffic Acquisition by Channel (GA4)</h3>
-          <p class="panel-sub" id="channel-sub">Sessions &amp; engagement rate — Last 28 Days</p>
-          <div class="bar-list" id="channel-bars"></div>
-        </div>
-        <div class="panel">
-          <h3>Devices &amp; Browsers (GA4 + Clarity)</h3>
-          <p class="panel-sub" id="device-sub">Mobile-first audience driven by Instagram in-app browser</p>
-          <div class="bar-list" id="device-bars"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Geography + Clarity UX -->
-    <section class="section">
-      <div class="grid-2">
-        <div class="panel">
-          <h3>Top Geography (GA4 Active Users)</h3>
-          <p class="panel-sub" id="geo-sub">US-dominant traffic led by Los Angeles &amp; New York</p>
-          <div class="bar-list" id="geo-bars"></div>
-        </div>
-        <div class="panel">
-          <h3>UX Health &amp; Clarity Signals</h3>
-          <p class="panel-sub" id="clarity-sub">Behavioral friction, smart events, and Core Web Vitals</p>
-          <div class="bar-list" id="clarity-bars"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Source / Medium Table -->
-    <section class="section" aria-labelledby="sources-title">
-      <div class="section-head">
-        <h2 id="sources-title">GA4 Source / Medium Breakdown (Last 28 Days)</h2>
-        <span class="section-note">483 total sessions across all sources</span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Source / Medium</th>
-              <th class="num">Sessions</th>
-              <th class="num">Share</th>
-              <th class="num">Engaged Sessions</th>
-              <th class="num">Engagement Rate</th>
-              <th class="num">Avg Eng. Time</th>
-              <th class="num">Events</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td>ig / social</td><td class="num">292</td><td class="num">60.46%</td><td class="num">98</td><td class="num">33.56%</td><td class="num">20s</td><td class="num">982</td></tr>
-            <tr><td>ig / paid</td><td class="num">104</td><td class="num">21.53%</td><td class="num">13</td><td class="num badge-warn">12.50%</td><td class="num">3s</td><td class="num">332</td></tr>
-            <tr><td>(direct) / (none)</td><td class="num">60</td><td class="num">12.42%</td><td class="num">22</td><td class="num">36.67%</td><td class="num">43s</td><td class="num">237</td></tr>
-            <tr><td>l.instagram.com / referral</td><td class="num">9</td><td class="num">1.86%</td><td class="num">2</td><td class="num">22.22%</td><td class="num">0s</td><td class="num">31</td></tr>
-            <tr><td>m.facebook.com / referral</td><td class="num">9</td><td class="num">1.86%</td><td class="num">1</td><td class="num">11.11%</td><td class="num">2s</td><td class="num">28</td></tr>
-            <tr><td>google / organic</td><td class="num">3</td><td class="num">0.62%</td><td class="num">2</td><td class="num badge-good">66.67%</td><td class="num">50s</td><td class="num">12</td></tr>
-            <tr><td>l.threads.com / referral</td><td class="num">3</td><td class="num">0.62%</td><td class="num">2</td><td class="num badge-good">66.67%</td><td class="num">2m 52s</td><td class="num">13</td></tr>
-            <tr><td>facebook.com / referral</td><td class="num">2</td><td class="num">0.41%</td><td class="num">2</td><td class="num badge-good">100%</td><td class="num">4s</td><td class="num">8</td></tr>
-            <tr><td>linkedin.com / referral</td><td class="num">1</td><td class="num">0.21%</td><td class="num">1</td><td class="num badge-good">100%</td><td class="num">0s</td><td class="num">4</td></tr>
-            <tr><td>(not set)</td><td class="num">1</td><td class="num">0.21%</td><td class="num">0</td><td class="num">0%</td><td class="num">1s</td><td class="num">1</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- Actionable Takeaways -->
-    <section class="section" aria-labelledby="insights-title">
-      <div class="section-head">
-        <h2 id="insights-title">Key Takeaways &amp; Recommended Fixes</h2>
-        <span class="section-note">Prioritized from GA4 &amp; Clarity diagnostics</span>
-      </div>
-      <div class="findings-grid">
-        <div class="finding good">
-          <h4>Strong Contest Launch Surge</h4>
-          <p>Last 7 days drove <strong>218 active users (+522.9%)</strong> with spikes on Dec 1 (73 users) and Dec 2 (90 US users), converting into <strong>24 verified film submissions</strong>.</p>
-        </div>
-        <div class="finding warn">
-          <h4>Paid Social Bounce vs. Organic</h4>
-          <p><code>ig / paid</code> (104 sessions) has a <strong>12.50% engagement rate</strong> and <strong>3s avg engagement time</strong>, compared to <strong>33.56% / 20s</strong> for <code>ig / social</code>.</p>
-        </div>
-        <div class="finding bad">
-          <h4>28.19% Dead Clicks &amp; INP (570ms)</h4>
-          <p>Clarity flagged <strong>137 sessions (28.19%)</strong> with dead clicks and a poor <strong>INP of 570ms</strong>, largely inside Instagram's in-app browser (57% of Clarity sessions).</p>
-        </div>
-        <div class="finding warn">
-          <h4>No GA4 Key Events Configured</h4>
-          <p>GA4 tracks <code>form_start</code> (39) but <strong>0 Key Events</strong>. Mark a custom <code>contest_submit</code> event as a GA4 Key Event to measure Paid Social ROAS accurately.</p>
-        </div>
-      </div>
-    </section>
-  </main>
+  <main id="report-root" hidden></main>
 
   <footer>
     <a class="logo" href="/" aria-label="FilmMeet home"><img src="/filmmeet-logo.jpeg" width="943" height="743" alt="FilmMeet"></a>
@@ -555,138 +493,137 @@
   </footer>
 
   <script>
-    const DATA = {
-      "30d": {
-        rangeLabel: "Last 28–30 Days (Nov 8 – Dec 5, 2026)",
-        kpiNote: "GA4 (Nov 8 – Dec 5) & Clarity (Last 30 Days)",
-        kpis: [
-          { label: "Active Users", src: "GA4", val: "399", sub: "399 new · 23 returning" },
-          { label: "Total Sessions", src: "GA4 / Clarity", val: "483 / 486", sub: "143 GA4 engaged (29.61%)" },
-          { label: "Pageviews", src: "GA4", val: "537", sub: "530 on / · 7 on /demo/" },
-          { label: "Avg Active Time", src: "Clarity", val: "59s", sub: "3.2 min total · 45.3% scroll" },
-          { label: "Dead Clicks", src: "Clarity", val: "28.19%", sub: "137 sessions · 2 rage clicks", tone: "warn" },
-          { label: "JS Errors", src: "Clarity", val: "29", sub: "5.56% of recordings (WebView)", tone: "bad" }
-        ],
-        channels: [
-          { name: "Organic Social (33.23% eng.)", val: "313 sessions (64.8%)", pct: 64.8, cls: "blue" },
-          { name: "Paid Social (12.50% eng.)", val: "104 sessions (21.5%)", pct: 21.5, cls: "amber" },
-          { name: "Direct (36.67% eng.)", val: "60 sessions (12.4%)", pct: 12.4, cls: "" },
-          { name: "Organic Search (66.67% eng.)", val: "3 sessions (0.6%)", pct: 1.5, cls: "green" },
-          { name: "Referral (66.67% eng.)", val: "3 sessions (0.6%)", pct: 1.5, cls: "green" }
-        ],
-        devices: [
-          { name: "Mobile (GA4)", val: "351 users (87.8%)", pct: 87.8, cls: "blue" },
-          { name: "Desktop (GA4)", val: "45 users (11.3%)", pct: 11.3, cls: "" },
-          { name: "Tablet (GA4)", val: "4 users (1.0%)", pct: 1.5, cls: "" },
-          { name: "Instagram In-App Browser (Clarity)", val: "277 sessions (57.0%)", pct: 57.0, cls: "amber" },
-          { name: "Mobile Safari (Clarity)", val: "104 sessions (21.4%)", pct: 21.4, cls: "" }
-        ],
-        geo: [
-          { name: "United States", val: "359 users (90.0%)", pct: 90.0, cls: "blue" },
-          { name: "India (68.75% eng.)", val: "11 users (2.8%)", pct: 5.5, cls: "green" },
-          { name: "Canada", val: "7 users (1.8%)", pct: 4.0, cls: "" },
-          { name: "Top City: Los Angeles", val: "41 users (10.3%)", pct: 18.0, cls: "" },
-          { name: "Top City: New York", val: "36 users (9.0%)", pct: 15.8, cls: "" }
-        ],
-        clarity: [
-          { name: "Clarity Performance Score", val: "79 / 100 (LCP 1.9s · INP 570ms)", pct: 79, cls: "amber" },
-          { name: "Average Scroll Depth", val: "45.30%", pct: 45.3, cls: "blue" },
-          { name: "Dead Click Sessions", val: "28.19% (137 sessions)", pct: 28.2, cls: "red" },
-          { name: "Quick Backs", val: "2.67% (13 sessions)", pct: 5.0, cls: "" },
-          { name: "Rage Clicks", val: "0.41% (2 sessions)", pct: 2.0, cls: "green" }
-        ]
-      },
-      "7d": {
-        rangeLabel: "Last 7 Days (Nov 29 – Dec 5, 2026)",
-        kpiNote: "GA4 (Nov 29 – Dec 5) & Clarity (Last 7 Days)",
-        kpis: [
-          { label: "Active Users", src: "GA4", val: "218", sub: "+522.9% vs prior period", tone: "good" },
-          { label: "Total Sessions", src: "GA4 / Clarity", val: "246 / 233", sub: "68 GA4 engaged (27.64%)" },
-          { label: "Pageviews", src: "GA4", val: "261", sub: "+342.4% vs prior period", tone: "good" },
-          { label: "Avg Active Time", src: "Clarity", val: "60s", sub: "2.4 min total · 40.99% scroll" },
-          { label: "Dead Clicks", src: "Clarity", val: "26.18%", sub: "61 sessions · 1 rage click", tone: "warn" },
-          { label: "JS Errors", src: "Clarity", val: "20", sub: "7.73% of recordings (WebView)", tone: "bad" }
-        ],
-        channels: [
-          { name: "Organic Social (37.61% eng.)", val: "109 sessions (44.3%)", pct: 44.3, cls: "blue" },
-          { name: "Paid Social (12.50% eng.)", val: "104 sessions (42.3%)", pct: 42.3, cls: "amber" },
-          { name: "Direct (39.39% eng.)", val: "33 sessions (13.4%)", pct: 13.4, cls: "" },
-          { name: "Organic Search (100% eng.)", val: "1 session (0.4%)", pct: 1.5, cls: "green" }
-        ],
-        devices: [
-          { name: "Mobile (GA4)", val: "191 users (87.6%)", pct: 87.6, cls: "blue" },
-          { name: "Desktop (GA4)", val: "26 users (11.9%)", pct: 11.9, cls: "" },
-          { name: "Tablet (GA4)", val: "1 user (0.5%)", pct: 1.5, cls: "" },
-          { name: "Instagram In-App Browser (Clarity)", val: "154 sessions (66.1%)", pct: 66.1, cls: "amber" },
-          { name: "Mobile Safari (Clarity)", val: "32 sessions (13.7%)", pct: 13.7, cls: "" }
-        ],
-        geo: [
-          { name: "United States", val: "207 users (95.0%)", pct: 95.0, cls: "blue" },
-          { name: "India", val: "6 users (2.8%)", pct: 5.5, cls: "green" },
-          { name: "Canada", val: "3 users (1.4%)", pct: 3.0, cls: "" },
-          { name: "Top City: Los Angeles", val: "21 users (9.6%)", pct: 18.0, cls: "" },
-          { name: "Top City: New York", val: "16 users (7.3%)", pct: 14.0, cls: "" }
-        ],
-        clarity: [
-          { name: "Clarity Performance Score", val: "77 / 100 (LCP 3.1s · INP 500ms)", pct: 77, cls: "amber" },
-          { name: "Average Scroll Depth", val: "40.99%", pct: 41.0, cls: "blue" },
-          { name: "Dead Click Sessions", val: "26.18% (61 sessions)", pct: 26.2, cls: "red" },
-          { name: "Quick Backs", val: "2.15% (5 sessions)", pct: 4.5, cls: "" },
-          { name: "Rage Clicks", val: "0.43% (1 session)", pct: 2.0, cls: "green" }
-        ]
-      }
+    const PAYLOAD = {
+      iter: 210000,
+      salt: "A+p9YwwDfOocS/6vcAY1bw==",
+      iv: "r3UZjsxDuRYyFsVn",
+      ct: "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"
     };
 
-    function renderBars(containerId, items) {
-      const el = document.getElementById(containerId);
-      el.innerHTML = items.map(item => `
-        <div class="bar-row">
-          <div class="bar-top">
-            <span class="bar-name">${item.name}</span>
-            <span class="bar-val">${item.val}</span>
-          </div>
-          <div class="bar-track">
-            <div class="bar-fill ${item.cls || ""}" style="width: ${Math.max(item.pct, 2)}%"></div>
-          </div>
-        </div>
-      `).join("");
+    const SESSION_KEY = "fm_analytics_pass";
+
+    function b64ToBytes(b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
     }
 
-    function renderPeriod(period) {
-      const d = DATA[period];
-      document.getElementById("range-label").textContent = d.rangeLabel;
-      document.getElementById("kpi-note").textContent = d.kpiNote;
-
-      document.getElementById("kpi-grid").innerHTML = d.kpis.map(k => `
-        <div class="kpi-card">
-          <div class="kpi-label">
-            <span>${k.label}</span>
-            <span class="source-tag">${k.src}</span>
-          </div>
-          <div class="kpi-value ${k.tone ? "badge-" + k.tone : ""}">${k.val}</div>
-          <div class="kpi-sub">${k.sub}</div>
-        </div>
-      `).join("");
-
-      renderBars("channel-bars", d.channels);
-      renderBars("device-bars", d.devices);
-      renderBars("geo-bars", d.geo);
-      renderBars("clarity-bars", d.clarity);
+    async function decryptPayload(passphrase) {
+      const enc = new TextEncoder();
+      const baseKey = await crypto.subtle.importKey(
+        "raw",
+        enc.encode(passphrase),
+        "PBKDF2",
+        false,
+        ["deriveKey"]
+      );
+      const aesKey = await crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt: b64ToBytes(PAYLOAD.salt), iterations: PAYLOAD.iter, hash: "SHA-256" },
+        baseKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["decrypt"]
+      );
+      const plainBuf = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: b64ToBytes(PAYLOAD.iv) },
+        aesKey,
+        b64ToBytes(PAYLOAD.ct)
+      );
+      return JSON.parse(new TextDecoder().decode(plainBuf));
     }
 
-    document.querySelectorAll(".toggle-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".toggle-btn").forEach(b => {
-          b.classList.remove("active");
-          b.setAttribute("aria-selected", "false");
+    function initDashboard(data) {
+      function renderBars(containerId, items) {
+        const el = document.getElementById(containerId);
+        el.innerHTML = items.map(item => `
+          <div class="bar-row">
+            <div class="bar-top">
+              <span class="bar-name">${item.name}</span>
+              <span class="bar-val">${item.val}</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill ${item.cls || ""}" style="width: ${Math.max(item.pct, 2)}%"></div>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      function renderPeriod(period) {
+        const d = data[period];
+        document.getElementById("range-label").textContent = d.rangeLabel;
+        document.getElementById("kpi-note").textContent = d.kpiNote;
+        document.getElementById("kpi-grid").innerHTML = d.kpis.map(k => `
+          <div class="kpi-card">
+            <div class="kpi-label">
+              <span>${k.label}</span>
+              <span class="source-tag">${k.src}</span>
+            </div>
+            <div class="kpi-value ${k.tone ? "badge-" + k.tone : ""}">${k.val}</div>
+            <div class="kpi-sub">${k.sub}</div>
+          </div>
+        `).join("");
+        renderBars("channel-bars", d.channels);
+        renderBars("device-bars", d.devices);
+        renderBars("geo-bars", d.geo);
+        renderBars("clarity-bars", d.clarity);
+      }
+
+      document.querySelectorAll(".toggle-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".toggle-btn").forEach(b => {
+            b.classList.remove("active");
+            b.setAttribute("aria-selected", "false");
+          });
+          btn.classList.add("active");
+          btn.setAttribute("aria-selected", "true");
+          renderPeriod(btn.dataset.period);
         });
-        btn.classList.add("active");
-        btn.setAttribute("aria-selected", "true");
-        renderPeriod(btn.dataset.period);
       });
+
+      renderPeriod("30d");
+    }
+
+    async function unlockWith(passphrase, silent = false) {
+      const btn = document.getElementById("gate-btn");
+      const err = document.getElementById("gate-err");
+      if (!silent) {
+        btn.disabled = true;
+        btn.textContent = "Decrypting…";
+        err.textContent = "";
+      }
+      try {
+        const { mainInnerHtml, data } = await decryptPayload(passphrase);
+        sessionStorage.setItem(SESSION_KEY, passphrase);
+        const root = document.getElementById("report-root");
+        root.innerHTML = '<div class="lock-bar"><button class="lock-btn" id="lock-btn" type="button">Lock Report</button></div>' + mainInnerHtml;
+        document.getElementById("gate").hidden = true;
+        root.hidden = false;
+        document.getElementById("lock-btn").addEventListener("click", () => {
+          sessionStorage.removeItem(SESSION_KEY);
+          root.innerHTML = "";
+          root.hidden = true;
+          document.getElementById("gate").hidden = false;
+          document.getElementById("gate-pass").value = "";
+          document.getElementById("gate-pass").focus();
+        });
+        initDashboard(data);
+      } catch {
+        sessionStorage.removeItem(SESSION_KEY);
+        if (!silent) err.textContent = "Incorrect passphrase. Please try again.";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Unlock Report";
+      }
+    }
+
+    document.getElementById("gate-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      unlockWith(document.getElementById("gate-pass").value);
     });
 
-    renderPeriod("30d");
+    const cached = sessionStorage.getItem(SESSION_KEY);
+    if (cached) unlockWith(cached, true);
   </script>
 </body>
 </html>
